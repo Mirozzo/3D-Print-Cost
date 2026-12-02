@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import sqlite3
-from windows_v11 import install_schema, CostsWindow, add_excel_details, cost_snapshot
+from windows_v11 import install_schema, CostsWindow, add_excel_details, cost_snapshot, enable_tree_sort
 from pathlib import Path
 from datetime import datetime
 
@@ -184,6 +184,7 @@ class FilamentManager(tk.Toplevel):
         self.tree = ttk.Treeview(table_frame, columns=("name", "price"), show="headings", height=6)
         self.tree.heading("name", text=T["filament"])
         self.tree.heading("price", text=T["price_kg"])
+        self.apply_filament_sort = enable_tree_sort(self.tree, ("price",))
         self.tree.column("name", width=420)
         self.tree.column("price", width=150, anchor="center")
         self.tree.grid(row=0, column=0, sticky="nsew")
@@ -209,8 +210,8 @@ class FilamentManager(tk.Toplevel):
         buttons.columnconfigure((0, 1, 2, 3), weight=1, uniform="filament_buttons")
         for col, (label, command) in enumerate(((T["add"], self.add), (T["save_edit"], self.update), (T["delete"], self.delete), (T["new_clear"], self.clear))):
             tk.Button(buttons, text=label, command=command,
-                      font=("Bahnschrift SemiBold", 11), bg="#1D2A3D", fg="#FFFFFF",
-                      activebackground="#293A52", activeforeground="#FFFFFF",
+                      font=("Bahnschrift SemiBold", 11), bg="#2DD4BF", fg="#07140B",
+                      activebackground="#14B8A6", activeforeground="#07140B",
                       relief="flat", bd=0, cursor="hand2", height=2, wraplength=125,
                       padx=4, pady=4).grid(row=0, column=col, sticky="ew", padx=(0, 6 if col < 3 else 0))
         self.refresh()
@@ -219,6 +220,7 @@ class FilamentManager(tk.Toplevel):
         for item in self.tree.get_children(): self.tree.delete(item)
         for fid, name, price in self.db.filaments():
             self.tree.insert("", "end", iid=str(fid), values=(name, f"{price:.2f}"))
+        self.apply_filament_sort()
         self.on_change()
 
     def load_selected(self, _event=None):
