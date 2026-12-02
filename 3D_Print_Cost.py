@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import sqlite3
-from windows_v11 import install_schema, CostsWindow, add_excel_details, cost_snapshot, enable_tree_sort
+from windows_v11 import install_schema, CostsWindow, add_excel_details, cost_snapshot, enable_tree_sort, PillButton
 from pathlib import Path
 from datetime import datetime
 
@@ -209,11 +209,8 @@ class FilamentManager(tk.Toplevel):
         buttons.grid(row=2, column=0, sticky="ew", pady=(4, 0))
         buttons.columnconfigure((0, 1, 2, 3), weight=1, uniform="filament_buttons")
         for col, (label, command) in enumerate(((T["add"], self.add), (T["save_edit"], self.update), (T["delete"], self.delete), (T["new_clear"], self.clear))):
-            tk.Button(buttons, text=label, command=command,
-                      font=("Bahnschrift SemiBold", 11), bg="#2DD4BF", fg="#07140B",
-                      activebackground="#14B8A6", activeforeground="#07140B",
-                      relief="flat", bd=0, cursor="hand2", height=2, wraplength=125,
-                      padx=4, pady=4).grid(row=0, column=col, sticky="ew", padx=(0, 6 if col < 3 else 0))
+            PillButton(buttons, text=label, command=command, width=140, height=48).grid(
+                row=0, column=col, sticky="ew", padx=(0, 6 if col < 3 else 0))
         self.refresh()
 
     def refresh(self):
