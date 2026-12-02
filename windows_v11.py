@@ -3,14 +3,17 @@ import math
 import sqlite3
 import tkinter as tk
 from tkinter import ttk, messagebox
+from PIL import Image, ImageDraw, ImageTk
 
 
 class PillButton(tk.Canvas):
-    def __init__(self, parent, text, command, bg="#151E2E", width=150, height=42):
+    def __init__(self, parent, text, command, bg="#151E2E", width=150, height=42, top_only=False):
         super().__init__(parent, bg=bg, width=width, height=height,
                          highlightthickness=0, bd=0, cursor="hand2", takefocus=True)
         self.label_text, self.command = text, command
         self.hover = False
+        self.top_only = top_only
+        self.selected = False
         self.bind("<Configure>", self.draw)
         self.bind("<Enter>", lambda e: self.set_hover(True))
         self.bind("<Leave>", lambda e: self.set_hover(False))
@@ -34,15 +37,51 @@ class PillButton(tk.Canvas):
         w, h = self.winfo_width(), self.winfo_height()
         if min(w,h) < 5:
             return
-        r = min(h/2-2, w/2-2)
-        color = "#14B8A6" if self.hover else "#2DD4BF"
-        self.create_oval(2,2,2+2*r,h-2,fill=color,outline="")
-        self.create_oval(w-2-2*r,2,w-2,h-2,fill=color,outline="")
-        self.create_rectangle(2+r,2,w-2-r,h-2,fill=color,outline="")
-        self.create_text(w/2,h/2,text=self.label_text,fill="#07140B",
+        scale = 4
+        color = "#0D9488" if self.selected else ("#14B8A6" if self.hover else "#2DD4BF")
+        image = Image.new("RGB", (w*scale,h*scale), self.cget("bg"))
+        draw = ImageDraw.Draw(image)
+        radius = min(14 if self.top_only else h//2, w//2)*scale
+        draw.rounded_rectangle((scale,scale,(w-1)*scale-1,(h-1)*scale-1),
+                               radius=radius,fill=color)
+        if self.top_only:
+            draw.rectangle((scale,h*scale//2,(w-1)*scale-1,h*scale-1),fill=color)
+        self.shape_image = ImageTk.PhotoImage(image.resize((w,h),Image.Resampling.LANCZOS),master=self)
+        self.create_image(0,0,image=self.shape_image,anchor="nw")
+        self.create_text(w/2,h/2,text=self.label_text,fill="#FFFFFF" if self.selected else "#07140B",
                          font=("Bahnschrift SemiBold",11),width=max(1,w-18))
         if self.focus_get() == self:
-            self.create_rectangle(0,0,w-1,h-1,outline="#94A3B8",dash=(2,3))
+            self.create_line(w/2-12,h-5,w/2+12,h-5,fill="#07140B",width=2)
+
+
+class ModernTabs(tk.Frame):
+    def __init__(self,parent):
+        super().__init__(parent,bg="#0B1120")
+        self.bar=tk.Frame(self,bg="#0B1120")
+        self.bar.pack(fill="x")
+        self.content=tk.Frame(self,bg="#0D9488",padx=1,pady=1)
+        self.content.pack(fill="both",expand=True)
+        self.content.rowconfigure(0,weight=1)
+        self.content.columnconfigure(0,weight=1)
+        self.pages=[]
+        self.buttons=[]
+
+    def add(self,page,text):
+        index=len(self.pages)
+        self.pages.append(page)
+        button=PillButton(self.bar,text.strip(),lambda:self.select(index),
+                          bg="#0B1120",width=220,height=44,top_only=True)
+        button.pack(side="left",padx=(0,4))
+        self.buttons.append(button)
+        page.grid(row=0,column=0,sticky="nsew")
+        self.select(0)
+
+    def select(self,index):
+        self.pages[index].tkraise()
+        for i,button in enumerate(self.buttons):
+            button.selected=i==index
+            button.draw()
+
 
 
 class ModernChoice(tk.Canvas):
@@ -76,20 +115,29 @@ class ModernChoice(tk.Canvas):
         self.delete("all")
         y=self.winfo_height()/2
         selected=bool(self.variable.get()) if self.value is None else self.variable.get()==self.value
+        scale=4
+        w,h=46,self.winfo_height()
+        if h<5:
+            return
+        image=Image.new("RGB",(w*scale,h*scale),self.cget("bg"))
+        draw=ImageDraw.Draw(image)
+        def coords(*values):
+            return tuple(round(v*scale) for v in values)
         if self.value is None:
             color="#2DD4BF" if selected else "#475569"
-            self.create_oval(2,y-10,22,y+10,fill=color,outline="")
-            self.create_oval(22,y-10,42,y+10,fill=color,outline="")
-            self.create_rectangle(12,y-10,32,y+10,fill=color,outline="")
+            draw.rounded_rectangle(coords(2,y-10,42,y+10),radius=10*scale,fill=color)
             x=32 if selected else 12
-            self.create_oval(x-7,y-7,x+7,y+7,fill="#FFFFFF",outline="")
+            draw.ellipse(coords(x-7,y-7,x+7,y+7),fill="#FFFFFF")
         else:
-            self.create_oval(12,y-10,32,y+10,outline="#2DD4BF" if selected else "#94A3B8",width=2)
+            draw.ellipse(coords(12,y-10,32,y+10),outline="#2DD4BF" if selected else "#94A3B8",width=2*scale)
             if selected:
-                self.create_oval(16,y-6,28,y+6,fill="#2DD4BF",outline="")
+                draw.ellipse(coords(16,y-6,28,y+6),fill="#2DD4BF")
+        self.shape_image=ImageTk.PhotoImage(image.resize((w,h),Image.Resampling.LANCZOS),master=self)
+        self.create_image(0,0,image=self.shape_image,anchor="nw")
         self.create_text(50,y,text=self.label_text,anchor="w",fill="#F8FAFC",font=("Bahnschrift",11))
         if self.focus_get()==self:
-            self.create_rectangle(0,0,self.winfo_width()-1,self.winfo_height()-1,outline="#94A3B8",dash=(2,3))
+            self.create_line(50,h-2,self.winfo_width()-8,h-2,fill="#2DD4BF")
+
 
 
 def enable_tree_sort(tree, numeric_columns=()):
@@ -322,14 +370,14 @@ class CostsWindow(tk.Toplevel):
         style.configure("V11.TNotebook.Tab",padding=(23,13),font=("Bahnschrift SemiBold",11))
         style.configure("V11.Treeview",rowheight=35,font=("Bahnschrift",11))
         style.configure("V11.Treeview.Heading",font=("Bahnschrift SemiBold",11))
-        self.tabs=ttk.Notebook(self,style="V11.TNotebook")
+        self.tabs=ModernTabs(self)
         self.tabs.pack(fill="both",expand=True,padx=22,pady=(6,12))
         for category,title in (("packaging",self.T["pack"]),("post",self.T["post"])):
             self.build_expenses(category,title)
         self.build_selling()
 
     def build_expenses(self, category, title):
-        tab=tk.Frame(self.tabs,bg="#151E2E")
+        tab=tk.Frame(self.tabs.content,bg="#151E2E")
         self.tabs.add(tab,text=("  ▣  " if category=="packaging" else "  ✦  ")+title+"  ")
         self.label(tab,title,font=("Bahnschrift SemiBold",17)).pack(anchor="w",padx=20,pady=(16,10))
         tree=ttk.Treeview(tab,columns=("name","amount","enabled"),show="headings",height=5,style="V11.Treeview")
@@ -380,7 +428,7 @@ class CostsWindow(tk.Toplevel):
         self.result_labels[key]=val
 
     def build_selling(self):
-        tab=tk.Frame(self.tabs,bg="#101A2B")
+        tab=tk.Frame(self.tabs.content,bg="#101A2B")
         self.tabs.add(tab,text="  ◈  "+self.T["selling"]+"  ")
         outer=tk.Frame(tab,bg="#101A2B")
         outer.pack(fill="both",expand=True,padx=18,pady=16)
