@@ -4,6 +4,38 @@ import sqlite3
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+def enable_tree_sort(tree, numeric_columns=()):
+    """Sort displayed rows by heading, preserving the active sort on refresh."""
+    labels = {col: tree.heading(col, "text") for col in tree["columns"]}
+    state = {"column": None, "descending": False}
+
+    def apply():
+        col = state["column"]
+        if col is None:
+            return
+        def key(item):
+            value = tree.set(item, col)
+            if col in numeric_columns:
+                return float(value.replace(",", "."))
+            return value.casefold()
+        for index, item in enumerate(sorted(tree.get_children(""), key=key,
+                                            reverse=state["descending"])):
+            tree.move(item, "", index)
+
+    def toggle(col):
+        state["descending"] = not state["descending"] if state["column"] == col else False
+        state["column"] = col
+        for name, label in labels.items():
+            suffix = (" ▼" if state["descending"] else " ▲") if name == col else ""
+            tree.heading(name, text=label + suffix)
+        apply()
+
+    for col in labels:
+        tree.heading(col, command=lambda c=col: toggle(c))
+    return apply
+
+
+
 
 TEXT = {
  "it": {
@@ -179,6 +211,7 @@ class CostsWindow(tk.Toplevel):
         tree=ttk.Treeview(tab,columns=("name","amount","enabled"),show="headings",height=10,style="V11.Treeview")
         for col,label in (("name",self.T["name"]),("amount",self.T["cost"]),("enabled",self.T["active"])):
             tree.heading(col,text=label)
+        tree.apply_sort = enable_tree_sort(tree, ("amount",))
         tree.column("name",width=470)
         tree.column("amount",width=150,anchor="center")
         tree.column("enabled",width=110,anchor="center")
@@ -345,6 +378,7 @@ class CostsWindow(tk.Toplevel):
             rows=expense_rows(self.db,category)
             for item_id,name,amount,enabled in rows:
                 tree.insert("","end",iid=str(item_id),values=(name,f"{amount:.2f}","✓" if enabled else "—"))
+            tree.apply_sort()
             total_value=sum(float(r[2]) for r in rows if r[3])
             total.config(text=f'{self.T["items"]}: {sum(bool(r[3]) for r in rows)}  |  {self.T["total"]}: € {total_value:.2f}')
         result=self.parent._last_result()
