@@ -4,6 +4,94 @@ import sqlite3
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+
+class PillButton(tk.Canvas):
+    def __init__(self, parent, text, command, bg="#151E2E", width=150, height=42):
+        super().__init__(parent, bg=bg, width=width, height=height,
+                         highlightthickness=0, bd=0, cursor="hand2", takefocus=True)
+        self.label_text, self.command = text, command
+        self.hover = False
+        self.bind("<Configure>", self.draw)
+        self.bind("<Enter>", lambda e: self.set_hover(True))
+        self.bind("<Leave>", lambda e: self.set_hover(False))
+        self.bind("<FocusIn>", self.draw)
+        self.bind("<FocusOut>", self.draw)
+        self.bind("<Button-1>", lambda e: self.focus_set())
+        self.bind("<ButtonRelease-1>", self.release)
+        self.bind("<space>", lambda e: self.command())
+        self.bind("<Return>", lambda e: self.command())
+
+    def set_hover(self, value):
+        self.hover = value
+        self.draw()
+
+    def release(self, event):
+        if 0 <= event.x < self.winfo_width() and 0 <= event.y < self.winfo_height():
+            self.command()
+
+    def draw(self, event=None):
+        self.delete("all")
+        w, h = self.winfo_width(), self.winfo_height()
+        if min(w,h) < 5:
+            return
+        r = min(h/2-2, w/2-2)
+        color = "#14B8A6" if self.hover else "#2DD4BF"
+        self.create_oval(2,2,2+2*r,h-2,fill=color,outline="")
+        self.create_oval(w-2-2*r,2,w-2,h-2,fill=color,outline="")
+        self.create_rectangle(2+r,2,w-2-r,h-2,fill=color,outline="")
+        self.create_text(w/2,h/2,text=self.label_text,fill="#07140B",
+                         font=("Bahnschrift SemiBold",11),width=max(1,w-18))
+        if self.focus_get() == self:
+            self.create_rectangle(0,0,w-1,h-1,outline="#94A3B8",dash=(2,3))
+
+
+class ModernChoice(tk.Canvas):
+    def __init__(self, parent, text, variable, command=None, value=None, bg="#18283E"):
+        import tkinter.font as tkfont
+        font = tkfont.Font(root=parent, family="Bahnschrift", size=11)
+        super().__init__(parent,bg=bg,width=font.measure(text)+58,
+                         height=max(26,font.metrics("linespace")+6),
+                         highlightthickness=0,bd=0,cursor="hand2",takefocus=True)
+        self.label_text, self.variable, self.command, self.value = text,variable,command,value
+        self.trace_id=variable.trace_add("write",self.draw)
+        self.bind("<Destroy>",self.cleanup)
+        self.bind("<Configure>",self.draw)
+        self.bind("<FocusIn>",self.draw)
+        self.bind("<FocusOut>",self.draw)
+        self.bind("<Button-1>",self.activate)
+        self.bind("<space>",self.activate)
+        self.bind("<Return>",self.activate)
+
+    def cleanup(self,event):
+        if event.widget == self:
+            self.variable.trace_remove("write",self.trace_id)
+
+    def activate(self,event=None):
+        self.focus_set()
+        self.variable.set(not self.variable.get() if self.value is None else self.value)
+        if self.command:
+            self.command()
+
+    def draw(self,*args):
+        self.delete("all")
+        y=self.winfo_height()/2
+        selected=bool(self.variable.get()) if self.value is None else self.variable.get()==self.value
+        if self.value is None:
+            color="#2DD4BF" if selected else "#475569"
+            self.create_oval(2,y-10,22,y+10,fill=color,outline="")
+            self.create_oval(22,y-10,42,y+10,fill=color,outline="")
+            self.create_rectangle(12,y-10,32,y+10,fill=color,outline="")
+            x=32 if selected else 12
+            self.create_oval(x-7,y-7,x+7,y+7,fill="#FFFFFF",outline="")
+        else:
+            self.create_oval(12,y-10,32,y+10,outline="#2DD4BF" if selected else "#94A3B8",width=2)
+            if selected:
+                self.create_oval(16,y-6,28,y+6,fill="#2DD4BF",outline="")
+        self.create_text(50,y,text=self.label_text,anchor="w",fill="#F8FAFC",font=("Bahnschrift",11))
+        if self.focus_get()==self:
+            self.create_rectangle(0,0,self.winfo_width()-1,self.winfo_height()-1,outline="#94A3B8",dash=(2,3))
+
+
 def enable_tree_sort(tree, numeric_columns=()):
     """Sort displayed rows by heading, preserving the active sort on refresh."""
     labels = {col: tree.heading(col, "text") for col in tree["columns"]}
@@ -262,7 +350,7 @@ class CostsWindow(tk.Toplevel):
         self.label(form,self.T["cost"]).grid(row=0,column=1,sticky="w",padx=10)
         ttk.Entry(form,textvariable=name,width=44).grid(row=1,column=0,sticky="ew",pady=5)
         ttk.Entry(form,textvariable=amount,width=18).grid(row=1,column=1,sticky="ew",padx=10,pady=5)
-        ttk.Checkbutton(form,text=self.T["active"],variable=enabled).grid(row=1,column=2,sticky="w")
+        ModernChoice(form,text=self.T["active"],variable=enabled,bg="#151E2E").grid(row=1,column=2,sticky="w")
         form.columnconfigure(0,weight=1)
         buttons=tk.Frame(tab,bg="#151E2E")
         buttons.pack(fill="x",padx=20,pady=(0,12))
@@ -270,7 +358,7 @@ class CostsWindow(tk.Toplevel):
                              (self.T["edit"],lambda cat=category:self.save_item(cat,True)),
                              (self.T["delete"],lambda cat=category:self.delete_item(cat)),
                              (self.T["clear"],lambda cat=category:self.clear_form(cat))):
-            ttk.Button(buttons,text=label,command=action).pack(side="left",padx=(0,9))
+            PillButton(buttons,text=label,command=action).pack(side="left",padx=(0,9))
         total=self.label(tab,"")
         total.pack(anchor="e",padx=22,pady=(0,10))
         self.trees[category]=(tree,total)
@@ -305,12 +393,12 @@ class CostsWindow(tk.Toplevel):
         right.grid(row=0,column=1,sticky="nsew",padx=(9,0))
         settings,config=self._card(left,"⚙  "+self.T["selling"])
         settings.pack(fill="x",pady=(0,12))
-        ttk.Checkbutton(config,text=self.T["include"],variable=self.include,command=self.changed).pack(anchor="w",pady=(0,14))
+        ModernChoice(config,text=self.T["include"],variable=self.include,command=self.changed).pack(anchor="w",pady=(0,14))
         tk.Label(config,text=("MODALITÀ DI CALCOLO" if self.lang=="it" else "PRICING METHOD"),bg="#18283E",fg="#B6C7DB",font=("Bahnschrift SemiBold",10)).pack(anchor="w",pady=(0,7))
         switch=tk.Frame(config,bg="#18283E")
         switch.pack(fill="x",pady=(0,10))
         for label,value in ((self.T["markup"],"markup"),(self.T["margin"],"margin")):
-            ttk.Radiobutton(switch,text=label,variable=self.mode,value=value,command=self.changed).pack(anchor="w",pady=5)
+            ModernChoice(switch,text=label,variable=self.mode,value=value,command=self.changed).pack(anchor="w",pady=5)
         tk.Label(config,text=self.T["percent"],bg="#18283E",fg="#F8FAFC",font=("Bahnschrift SemiBold",11)).pack(anchor="w",pady=(7,6))
         entry=ttk.Entry(config,textvariable=self.percent,width=15,font=("Bahnschrift SemiBold",17))
         entry.pack(anchor="w",ipady=5)
@@ -338,7 +426,7 @@ class CostsWindow(tk.Toplevel):
         sale=tk.Label(banner_inner,text="—",bg="#174A80",fg="#FFFFFF",font=("Bahnschrift SemiBold",37))
         sale.pack(anchor="w",pady=(8,2))
         self.result_labels["sale"]=sale
-        ttk.Button(right,text="↻  "+self.T["refresh"],command=self.update_all).pack(anchor="e",pady=6)
+        PillButton(right,text="↻  "+self.T["refresh"],command=self.update_all,bg="#101A2B",width=230).pack(anchor="e",pady=6)
 
     def clear_form(self,category):
         name,amount,enabled=self.forms[category]
