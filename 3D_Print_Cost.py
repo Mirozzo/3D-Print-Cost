@@ -168,23 +168,32 @@ class FilamentManager(tk.Toplevel):
         T = TRANSLATIONS[lang]
         self.title(T["filament_manager"])
         self.configure(bg="#111827")
-        self.geometry("780x540")
+        self.geometry("780x560")
         self.minsize(680, 470)
         self.transient(parent)
 
-        frame = ttk.Frame(self, padding=22, style="Card.TFrame")
+        frame = ttk.Frame(self, padding=16, style="Card.TFrame")
         frame.pack(fill="both", expand=True)
+        frame.columnconfigure(0, weight=1)
+        frame.rowconfigure(0, weight=1)
+        table_frame = ttk.Frame(frame, style="Card.TFrame")
+        table_frame.grid(row=0, column=0, sticky="nsew")
+        table_frame.columnconfigure(0, weight=1)
+        table_frame.rowconfigure(0, weight=1)
 
-        self.tree = ttk.Treeview(frame, columns=("name", "price"), show="headings", height=13)
+        self.tree = ttk.Treeview(table_frame, columns=("name", "price"), show="headings", height=6)
         self.tree.heading("name", text=T["filament"])
         self.tree.heading("price", text=T["price_kg"])
         self.tree.column("name", width=420)
         self.tree.column("price", width=150, anchor="center")
-        self.tree.pack(fill="both", expand=True)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        scroll = ttk.Scrollbar(table_frame, orient="vertical", command=self.tree.yview)
+        scroll.grid(row=0, column=1, sticky="ns")
+        self.tree.configure(yscrollcommand=scroll.set)
         self.tree.bind("<<TreeviewSelect>>", self.load_selected)
 
         form = ttk.Frame(frame, style="Card.TFrame")
-        form.pack(fill="x", pady=(16, 8))
+        form.grid(row=1, column=0, sticky="ew", pady=(12, 8))
         ttk.Label(form, text=T["name"], style="Card.TLabel").grid(row=0, column=0, sticky="w")
         self.name_var = tk.StringVar()
         ttk.Entry(form, textvariable=self.name_var, width=38, style="Modern.TEntry").grid(
@@ -196,11 +205,14 @@ class FilamentManager(tk.Toplevel):
         form.columnconfigure(1, weight=1)
 
         buttons = ttk.Frame(frame, style="Card.TFrame")
-        buttons.pack(fill="x", pady=(8, 0))
-        ttk.Button(buttons, text=T["add"], command=self.add, style="Secondary.TButton").pack(side="left")
-        ttk.Button(buttons, text=T["save_edit"], command=self.update, style="Secondary.TButton").pack(side="left", padx=7)
-        ttk.Button(buttons, text=T["delete"], command=self.delete, style="Secondary.TButton").pack(side="left")
-        ttk.Button(buttons, text=T["new_clear"], command=self.clear, style="Secondary.TButton").pack(side="right")
+        buttons.grid(row=2, column=0, sticky="ew", pady=(4, 0))
+        buttons.columnconfigure((0, 1, 2, 3), weight=1, uniform="filament_buttons")
+        for col, (label, command) in enumerate(((T["add"], self.add), (T["save_edit"], self.update), (T["delete"], self.delete), (T["new_clear"], self.clear))):
+            tk.Button(buttons, text=label, command=command,
+                      font=("Bahnschrift SemiBold", 11), bg="#1D2A3D", fg="#FFFFFF",
+                      activebackground="#293A52", activeforeground="#FFFFFF",
+                      relief="flat", bd=0, cursor="hand2", height=2, wraplength=125,
+                      padx=4, pady=4).grid(row=0, column=col, sticky="ew", padx=(0, 6 if col < 3 else 0))
         self.refresh()
 
     def refresh(self):
