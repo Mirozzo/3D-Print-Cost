@@ -14,7 +14,7 @@ A free 3D printing cost calculator for **Windows and Android**, with dedicated d
 | Platform | Current version | Download | Installation |
 | --- | --- | --- | --- |
 | **Android** | **v1.1** | [3D-Print-Cost-v1.1-Android.apk](https://github.com/Mirozzo/3D-Print-Cost/releases/download/v1.1/3D-Print-Cost-v1.1-Android.apk) | Download and install the APK on your Android device. Allow installation from this source if requested. |
-| **Windows** | **v1.1** | [3D_Print_Cost.exe](https://github.com/Mirozzo/3D-Print-Cost/releases/download/v1.1/3D_Print_Cost.exe) | Download and run the standalone executable; Python is not required. |
+| **Windows** | **v1.1** | [3D_Print_Cost-v1.1.exe](https://github.com/Mirozzo/3D-Print-Cost/releases/download/v1.1/3D_Print_Cost-v1.1.exe) | Download and run the standalone executable; Python is not required. |
 
 **Releases:** [Windows & Android v1.1](https://github.com/Mirozzo/3D-Print-Cost/releases/tag/v1.1) · [Previous Windows & Android v1.0](https://github.com/Mirozzo/3D-Print-Cost/releases/tag/v1.0). Android APKs are distributed through GitHub, not Google Play.
 
@@ -42,29 +42,56 @@ A free 3D printing cost calculator for **Windows and Android**, with dedicated d
 - Updated dark interfaces with 3D-printing illustrations and Excel export
 - Windows: dedicated additional-cost and selling-price window; Android: expandable cost panels
 
-## Interface preview (Windows v1.0)
+## Interface previews / Anteprime interfaccia
 
-### Main dashboard
+### Windows v1.1
 
-![3D Print Cost main dashboard](Screenshot/Home.png)
+Desktop interface with production costs, additional expenses and selling-price calculator.
 
-### Language selection
+Interfaccia desktop con costi di produzione, spese aggiuntive e calcolo del prezzo di vendita.
 
-![3D Print Cost language selection](Screenshot/Choose%20language.png)
+<table>
+  <tr>
+    <td align="center"><a href="Screenshot/Windows/Home.png"><img src="Screenshot/Windows/Home.png" width="440" alt="Main dashboard / Schermata principale"></a><br><b>Main dashboard / Schermata principale</b></td>
+    <td align="center"><a href="Screenshot/Windows/Language.png"><img src="Screenshot/Windows/Language.png" width="440" alt="Language selection / Selezione lingua"></a><br><b>Language selection / Selezione lingua</b></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="Screenshot/Windows/Filaments.png"><img src="Screenshot/Windows/Filaments.png" width="440" alt="Filament manager / Gestione filamenti"></a><br><b>Filament manager / Gestione filamenti</b></td>
+    <td align="center"><a href="Screenshot/Windows/Electricity.png"><img src="Screenshot/Windows/Electricity.png" width="440" alt="Electricity settings / Impostazioni corrente"></a><br><b>Electricity settings / Impostazioni corrente</b></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="Screenshot/Windows/Packaging.png"><img src="Screenshot/Windows/Packaging.png" width="440" alt="Packaging / Imballaggio"></a><br><b>Packaging / Imballaggio</b></td>
+    <td align="center"><a href="Screenshot/Windows/Post-processing.png"><img src="Screenshot/Windows/Post-processing.png" width="440" alt="Post-processing / Post-produzione"></a><br><b>Post-processing / Post-produzione</b></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="Screenshot/Windows/Selling-price.png"><img src="Screenshot/Windows/Selling-price.png" width="440" alt="Selling price / Prezzo di vendita"></a><br><b>Selling price / Prezzo di vendita</b></td>
+  </tr>
+</table>
 
-### Filament manager
+### Android v1.1
 
-![3D Print Cost filament manager](Screenshot/Manage%20filament.png)
+Mobile interface with expandable cost panels and a complete cost summary.
 
-### Electricity settings
+Interfaccia mobile con pannelli espandibili e riepilogo dei costi.
 
-![3D Print Cost electricity settings](Screenshot/Manage%20current.png)
+<table>
+  <tr>
+    <td align="center"><a href="Screenshot/Android/Home.png"><img src="Screenshot/Android/Home.png" width="240" alt="Home / Schermata principale"></a><br><b>Home / Schermata principale</b></td>
+    <td align="center"><a href="Screenshot/Android/Summary.png"><img src="Screenshot/Android/Summary.png" width="240" alt="Cost summary / Riepilogo costi"></a><br><b>Cost summary / Riepilogo costi</b></td>
+    <td align="center"><a href="Screenshot/Android/Filaments.png"><img src="Screenshot/Android/Filaments.png" width="240" alt="Filaments / Filamenti"></a><br><b>Filaments / Filamenti</b></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="Screenshot/Android/Packaging.png"><img src="Screenshot/Android/Packaging.png" width="240" alt="Packaging / Imballaggio"></a><br><b>Packaging / Imballaggio</b></td>
+    <td align="center"><a href="Screenshot/Android/Post-processing.png"><img src="Screenshot/Android/Post-processing.png" width="240" alt="Post-processing / Post-produzione"></a><br><b>Post-processing / Post-produzione</b></td>
+    <td align="center"><a href="Screenshot/Android/Settings.png"><img src="Screenshot/Android/Settings.png" width="240" alt="Settings / Impostazioni"></a><br><b>Settings / Impostazioni</b></td>
+  </tr>
+</table>
 
 ## Quick start
 
 ### Windows executable
 
-Download [`3D_Print_Cost.exe` from Windows v1.1](https://github.com/Mirozzo/3D-Print-Cost/releases/tag/v1.1) and run it.
+Download [`3D_Print_Cost-v1.1.exe` from Windows v1.1](https://github.com/Mirozzo/3D-Print-Cost/releases/tag/v1.1) and run it.
 
 The standalone executable does not require Python.
 
