@@ -164,8 +164,7 @@ class CostsWindow(tk.Toplevel):
         self.lang=parent.lang
         self.T=TEXT[self.lang]
         self.title("3D Print Cost v1.1 — "+self.T["title"])
-        self.geometry("1100x790")
-        self.minsize(850,610)
+        self.withdraw()
         self.configure(bg="#0B1120")
         try:
             self.iconbitmap(parent.app_icon_path)
@@ -180,6 +179,43 @@ class CostsWindow(tk.Toplevel):
         self.forms={}
         self.build()
         self.update_all()
+        self.center_in_work_area()
+        self.deiconify()
+
+    def center_in_work_area(self):
+        """Center on the parent's monitor, excluding the Windows taskbar."""
+        self.parent.update_idletasks()
+        self.update_idletasks()
+        left, top = self.winfo_vrootx(), self.winfo_vrooty()
+        right = left + self.winfo_screenwidth()
+        bottom = top + self.winfo_screenheight() - 48
+        try:
+            import ctypes
+            from ctypes import wintypes
+            class MonitorInfo(ctypes.Structure):
+                _fields_ = [("cbSize", wintypes.DWORD),
+                            ("rcMonitor", wintypes.RECT),
+                            ("rcWork", wintypes.RECT),
+                            ("dwFlags", wintypes.DWORD)]
+            user32 = ctypes.windll.user32
+            user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+            user32.MonitorFromWindow.restype = wintypes.HANDLE
+            user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MonitorInfo)]
+            user32.GetMonitorInfoW.restype = wintypes.BOOL
+            monitor = user32.MonitorFromWindow(self.parent.winfo_id(), 2)
+            info = MonitorInfo()
+            info.cbSize = ctypes.sizeof(info)
+            if monitor and user32.GetMonitorInfoW(monitor, ctypes.byref(info)):
+                left, top, right, bottom = (info.rcWork.left, info.rcWork.top,
+                                             info.rcWork.right, info.rcWork.bottom)
+        except (AttributeError, OSError):
+            pass
+        width = min(1100, max(1, right - left - 32))
+        height = min(790, max(1, bottom - top - 72))
+        self.minsize(min(850, width), min(610, height))
+        x = left + (right - left - width) // 2
+        y = top + (bottom - top - height - 32) // 2
+        self.geometry(f"{width}x{height}{x:+d}{y:+d}")
 
     def close(self):
         self.parent.costs_window=None
@@ -208,7 +244,7 @@ class CostsWindow(tk.Toplevel):
         tab=tk.Frame(self.tabs,bg="#151E2E")
         self.tabs.add(tab,text=("  ▣  " if category=="packaging" else "  ✦  ")+title+"  ")
         self.label(tab,title,font=("Bahnschrift SemiBold",17)).pack(anchor="w",padx=20,pady=(16,10))
-        tree=ttk.Treeview(tab,columns=("name","amount","enabled"),show="headings",height=10,style="V11.Treeview")
+        tree=ttk.Treeview(tab,columns=("name","amount","enabled"),show="headings",height=5,style="V11.Treeview")
         for col,label in (("name",self.T["name"]),("amount",self.T["cost"]),("enabled",self.T["active"])):
             tree.heading(col,text=label)
         tree.apply_sort = enable_tree_sort(tree, ("amount",))
