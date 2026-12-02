@@ -309,7 +309,7 @@ class App(tk.Tk):
 
         self.title(APP_NAME + " v1.1")
         self.geometry("1120x820")
-        self.minsize(980, 740)
+        self.minsize(800, 520)
         self.configure(bg="#0B1120")
         self.app_icon_path = None
 
@@ -434,7 +434,7 @@ class App(tk.Tk):
         try:
             from PIL import Image, ImageTk
             picture = Image.open(artwork).convert("RGB")
-            picture.thumbnail((475, 190), Image.Resampling.LANCZOS)
+            picture.thumbnail((350, 125), Image.Resampling.LANCZOS)
             self.header_art_image = ImageTk.PhotoImage(picture)
         except (ImportError, OSError):
             self.header_art_image = tk.PhotoImage(file=str(artwork))
@@ -445,37 +445,56 @@ class App(tk.Tk):
 
     def build_ui(self):
         T = self.T
-        outer = ttk.Frame(self, padding=(54, 38), style="App.TFrame"); outer.pack(fill="both", expand=True)
-        header = ttk.Frame(outer, style="App.TFrame"); header.pack(fill="x", pady=(0, 30))
+        outer = ttk.Frame(self, padding=(24, 16), style="App.TFrame"); outer.pack(fill="both", expand=True)
+        outer.columnconfigure(0, weight=1)
+        outer.rowconfigure(1, weight=1)
+        header = ttk.Frame(outer, style="App.TFrame"); header.grid(row=0, column=0, sticky="ew", pady=(0, 12))
         self.draw_header_illustrations(header)
         ttk.Label(header, text="3D PRINT COST  v1.1", style="Title.TLabel").pack(anchor="w", pady=(12, 0))
         ttk.Label(header, text=T["subtitle"], style="Subtitle.TLabel").pack(anchor="w", pady=(4, 0))
         accent_bar = tk.Frame(header, bg="#2DD4BF", height=3, bd=0, highlightthickness=0)
         accent_bar.pack(fill="x", pady=(18, 0))
 
-        body = ttk.Frame(outer, style="App.TFrame"); body.pack(fill="both", expand=True)
+        viewport = ttk.Frame(outer, style="App.TFrame")
+        viewport.grid(row=1, column=0, sticky="nsew")
+        viewport.columnconfigure(0, weight=1)
+        viewport.rowconfigure(0, weight=1)
+        canvas = tk.Canvas(viewport, bg="#0B1120", bd=0, highlightthickness=0)
+        canvas.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(viewport, orient="vertical", command=canvas.yview)
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        body = ttk.Frame(canvas, style="App.TFrame")
+        body_id = canvas.create_window((0, 0), window=body, anchor="nw")
+        def fit_body(event=None):
+            canvas.itemconfigure(body_id, width=max(1, canvas.winfo_width()))
+            canvas.itemconfigure(body_id, height=max(canvas.winfo_height(), body.winfo_reqheight()))
+            canvas.configure(scrollregion=canvas.bbox("all"))
+        canvas.bind("<Configure>", fit_body)
+        body.bind("<Configure>", fit_body)
+        self.after_idle(fit_body)
         body.columnconfigure(0, weight=3); body.columnconfigure(1, weight=2); body.rowconfigure(0, weight=1)
 
-        input_card = ttk.Frame(body, padding=32, style="Card.TFrame")
+        input_card = ttk.Frame(body, padding=18, style="Card.TFrame")
         input_card.grid(row=0, column=0, sticky="nsew", padx=(0, 16)); input_card.columnconfigure((0,1), weight=1)
-        ttk.Label(input_card, text="▣  "+T["print_data"], style="CardTitle.TLabel").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 22))
+        ttk.Label(input_card, text="▣  "+T["print_data"], style="CardTitle.TLabel").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 12))
         ttk.Label(input_card, text=T["filament"], style="Muted.TLabel").grid(row=1, column=0, columnspan=2, sticky="w")
         self.filament_var = tk.StringVar()
         self.filament_combo = ttk.Combobox(input_card, textvariable=self.filament_var, state="readonly", style="Modern.TCombobox")
-        self.filament_combo.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(7, 18))
+        self.filament_combo.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(4, 10))
         ttk.Label(input_card, text=T["total_filament"], style="Muted.TLabel").grid(row=3, column=0, columnspan=2, sticky="w")
         self.grams = tk.StringVar()
-        ttk.Entry(input_card, textvariable=self.grams, style="Modern.TEntry").grid(row=4, column=0, columnspan=2, sticky="ew", pady=(7, 18))
+        ttk.Entry(input_card, textvariable=self.grams, style="Modern.TEntry").grid(row=4, column=0, columnspan=2, sticky="ew", pady=(4, 10))
         ttk.Label(input_card, text=T["hours"], style="Muted.TLabel").grid(row=5, column=0, sticky="w", padx=(0, 9))
         ttk.Label(input_card, text=T["minutes"], style="Muted.TLabel").grid(row=5, column=1, sticky="w", padx=(9, 0))
         self.hours, self.minutes = tk.StringVar(value="0"), tk.StringVar(value="0")
-        ttk.Entry(input_card, textvariable=self.hours, style="Modern.TEntry").grid(row=6, column=0, sticky="ew", padx=(0,9), pady=(7,24))
-        ttk.Entry(input_card, textvariable=self.minutes, style="Modern.TEntry").grid(row=6, column=1, sticky="ew", padx=(9,0), pady=(7,24))
+        ttk.Entry(input_card, textvariable=self.hours, style="Modern.TEntry").grid(row=6, column=0, sticky="ew", padx=(0,9), pady=(4,12))
+        ttk.Entry(input_card, textvariable=self.minutes, style="Modern.TEntry").grid(row=6, column=1, sticky="ew", padx=(9,0), pady=(4,12))
         ttk.Button(input_card, text="◆  " + T["calculate"], command=self.calculate, style="Primary.TButton").grid(row=7, column=0, columnspan=2, sticky="ew")
 
-        result_card = ttk.Frame(body, padding=32, style="Card.TFrame")
+        result_card = ttk.Frame(body, padding=18, style="Card.TFrame")
         result_card.grid(row=0, column=1, sticky="nsew", padx=(16,0))
-        ttk.Label(result_card, text="▤  "+T["summary"], style="CardTitle.TLabel").pack(anchor="w", pady=(0,20))
+        ttk.Label(result_card, text="▤  "+T["summary"], style="CardTitle.TLabel").pack(anchor="w", pady=(0,10))
         self.material_result = tk.StringVar(value=T["material_blank"])
         self.energy_result = tk.StringVar(value=T["energy_cost_blank"])
         self.kwh_result = tk.StringVar(value=T["kwh_blank"])
@@ -484,19 +503,22 @@ class App(tk.Tk):
         self.packaging_summary = tk.StringVar(value="—")
         self.post_summary = tk.StringVar(value="—")
         for var in (self.material_result, self.kwh_result, self.energy_result):
-            ttk.Label(result_card, textvariable=var, style="Card.TLabel", wraplength=380).pack(anchor="w", pady=7)
+            ttk.Label(result_card, textvariable=var, style="Card.TLabel", wraplength=380).pack(anchor="w", pady=3)
         for caption, variable in ((("Costo produzione" if self.lang=="it" else "Production cost"),self.production_summary),(("Imballaggio" if self.lang=="it" else "Packaging"),self.packaging_summary),(("Post-produzione" if self.lang=="it" else "Post-processing"),self.post_summary)):
             line=ttk.Frame(result_card,style="Card.TFrame");line.pack(fill="x",pady=3)
             ttk.Label(line,text=caption,style="Card.TLabel").pack(side="left")
             ttk.Label(line,textvariable=variable,style="Card.TLabel").pack(side="right")
-        total_card = ttk.Frame(result_card, padding=24, style="Card2.TFrame"); total_card.pack(fill="x", pady=(25,18))
+        total_card = ttk.Frame(result_card, padding=14, style="Card2.TFrame"); total_card.pack(fill="x", pady=(12,8))
         ttk.Label(total_card, text=("COSTO COMPLESSIVO" if self.lang=="it" else "TOTAL COST INCLUDING EXTRAS"), style="TotalCaption.TLabel").pack(anchor="w")
         ttk.Label(total_card, textvariable=self.total_result, style="Total.TLabel").pack(anchor="w", pady=(4,0))
         ttk.Button(result_card, text="▣  " + T["save_excel"], command=self.save_result_excel, style="Excel.TButton").pack(fill="x", pady=(8,0))
 
-        actions = ttk.Frame(outer, padding=(0,22,0,0), style="App.TFrame"); actions.pack(fill="x")
+        actions = ttk.Frame(outer, padding=(0,10,0,0), style="App.TFrame"); actions.grid(row=2, column=0, sticky="ew")
+        actions.columnconfigure((0, 1, 2), weight=1, uniform="actions")
+        action_index = 0
         # Native Tk buttons avoid Windows/ttk theme foreground rendering glitches.
         def action_button(label, command, primary=False):
+            nonlocal action_index
             bg = "#2DD4BF" if primary else "#1D2A3D"
             fg = "#07140B" if primary else "#FFFFFF"
             button = tk.Button(
@@ -505,10 +527,11 @@ class App(tk.Tk):
                 bg=bg, fg=fg, activebackground="#14B8A6" if primary else "#293A52",
                 activeforeground=fg, disabledforeground="#94A3B8",
                 relief="flat", bd=0, highlightthickness=0,
-                cursor="hand2", padx=20, pady=12,
+                cursor="hand2", padx=8, pady=8, height=2, wraplength=230,
                 takefocus=True
             )
-            button.pack(side="left", padx=(0, 12))
+            button.grid(row=0, column=action_index, sticky="ew", padx=(0, 8))
+            action_index += 1
             return button
 
         action_button(T["manage_filaments"],
@@ -519,7 +542,7 @@ class App(tk.Tk):
                        else "Additional costs and selling price"),
                       self.open_costs, primary=True)
         self.status = tk.StringVar()
-        ttk.Label(outer, textvariable=self.status, style="Status.TLabel").pack(anchor="w", pady=(16,0))
+        ttk.Label(outer, textvariable=self.status, style="Status.TLabel").grid(row=3, column=0, sticky="w", pady=(6,0))
 
     def refresh_cost_summary(self):
         result=self._last_result()
